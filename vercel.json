@@ -1,6 +1,12 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "internet-of-algae-lab.vercel.app" }],
+      "destination": "https://ioa-lab.algaentia.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "internet-of-algae-lab.vercel.app" }],
       "destination": "https://ioa-lab.algaentia.com/:path*",
