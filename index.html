@@ -13,6 +13,10 @@
 <script defer src="assets/katex/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
 <title>Internet of Algae Lab</title>
+<script>
+  // Embed mode (?embed=<tab>): mark the page before first paint so only that tab's controls show
+  (function () { var t = new URLSearchParams(location.search).get('embed'); if (t) { document.documentElement.classList.add('embed'); document.documentElement.dataset.embed = t; } })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
@@ -326,9 +330,50 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto; }
 }
+
+/* Embed mode: one tab's parameters and live channel, for framing inside another page */
+.embed body { background: var(--bg); }
+.embed .hero, .embed .tabs, .embed .module-title, .embed .module-sub, .embed .theory-box, .embed .charts-grid { display: none; }
+.embed .wrap { padding: 20px var(--gutter) 20px; }
+/* The particle caption points to curves below, which the embed hides */
+.embed canvas.scope + .scope-caption { display: none; }
+/* Compact embed (?embed=compact): channel switch, three key numbers, one chart and the distance slider */
+.ec { display: none; }
+.embed-compact body { background: linear-gradient(160deg, #0c2a31 0%, #071a1f 55%, #05131a 100%); min-height: 0; }
+.embed-compact .wrap { max-width: none; padding: 26px 28px 24px; }
+.embed-compact .wrap > :not(.ec) { display: none; }
+.embed-compact .ec { display: block; }
+.ec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.ec-title { margin: 0; font-size: 1.15rem; font-weight: 600; color: #fff; }
+.ec-sub { margin: 4px 0 0; font-family: var(--mono); font-size: 0.78rem; color: var(--text-dim); }
+.ec-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border); }
+.ec-seg button { font: inherit; font-size: 0.82rem; padding: 6px 13px; border: 0; border-radius: 999px; background: none; color: var(--text-dim); cursor: pointer; transition: background var(--transition), color var(--transition); }
+.ec-seg button:hover { color: #fff; }
+.ec-seg button[aria-selected="true"] { background: #fff; color: #06221d; font-weight: 600; }
+.ec-pane { display: none; }
+.ec-pane.is-on { display: block; }
+.ec-metrics { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 0; border-bottom: 1px solid var(--border); }
+.ec-metrics .readout { background: none; border: 0; border-radius: 0; padding: 0 16px; box-shadow: none; }
+.ec-metrics .readout + .readout { border-left: 1px solid var(--border); }
+.ec-metrics .readout:first-child { padding-left: 0; }
+.ec-metrics .readout__value { order: -1; font-family: var(--font-head); font-size: clamp(1.4rem, 3.4vw, 2rem); color: #fff; margin: 0 0 4px; }
+.ec-metrics .readout--warn .readout__value { color: var(--warn); }
+.ec-metrics .readout { display: flex; flex-direction: column; }
+.ec-chart { margin-top: 16px; padding: 10px 12px 6px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); }
+.ec-chart .legend { margin-top: 4px; }
+.ec-slider { margin-top: 16px; }
+.ec-slider .ctl-slider { margin: 0; }
+@media (max-width: 560px) { .embed-compact .wrap { padding: 18px 16px; } .ec-metrics .readout { padding: 0 10px; } .ec-seg button { padding: 5px 10px; font-size: 0.76rem; } }
 </style>
 
 <div class="wrap">
+  <!-- Compact embed shell: filled at boot from the existing tab controls (embed=compact only) -->
+  <div class="ec" aria-label="Live channel summary">
+    <div class="ec-head">
+      <div><p class="ec-title">Live channel</p><p class="ec-sub" data-ec-sub></p></div>
+      <div class="ec-seg" role="tablist" aria-label="Signaling modality"></div>
+    </div>
+  </div>
   <div class="hero">
   <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
   <div class="hero-fade" aria-hidden="true"></div>
@@ -2753,6 +2798,63 @@ state.el.txMode = $('el-tx').value;
 state.el.branches = parseInt($('el-br').value, 10);
 state.mt.L = parseInt($('mt-l').value, 10);
 renderQS(); renderVOC(); renderMTDM(); renderEL(); renderOP(); renderCMP();
+// Embed mode: switch to the requested tab and start its animation
+(function () {
+  const tab = document.documentElement.dataset.embed;
+  if (!tab) return;
+  if (tab === 'compact') {
+    document.documentElement.classList.add('embed-compact');
+    // Per channel: distance slider, the three key readouts and the attenuation chart
+    const CH = [
+      { id: 'qs', name: 'Quorum', sub: 'Quorum sensing · chemical diffusion', d: 'qs-d', ro: ['qs-ac', 'qs-tc', 'qs-ber'], chart: 'qs-chart-att', anim: 'qs' },
+      { id: 'voc', name: 'VOC', sub: 'Volatile organic compounds · airborne', d: 'voc-d', ro: ['voc-ac', 'voc-tc', 'voc-ber'], chart: 'voc-chart-att', anim: 'voc' },
+      { id: 'el', name: 'Electrical', sub: 'Electrical signaling · cable model', d: 'el-d', ro: ['el-av', 'el-tv', 'el-ber'], chart: 'el-chart-att', anim: 'elec' },
+      { id: 'op', name: 'Optical', sub: 'Optical · bioluminescence', d: 'op-d', ro: ['op-ac', 'op-ti', 'op-ber'], chart: 'op-chart-att', anim: 'opt' }
+    ];
+    const shell = document.querySelector('.ec');
+    const seg = shell.querySelector('.ec-seg');
+    const sub = shell.querySelector('[data-ec-sub]');
+    CH.forEach((c, i) => {
+      const pane = document.createElement('div');
+      pane.className = 'ec-pane' + (i ? '' : ' is-on');
+      const m = document.createElement('div'); m.className = 'ec-metrics';
+      c.ro.forEach(r => m.appendChild($(r).closest('.readout')));
+      const ch = document.createElement('div'); ch.className = 'ec-chart';
+      const box = $(c.chart); const leg = box.nextElementSibling;
+      ch.appendChild(box); if (leg && leg.classList.contains('legend')) ch.appendChild(leg);
+      const sl = document.createElement('div'); sl.className = 'ec-slider';
+      sl.appendChild($(c.d).closest('.ctl-slider'));
+      pane.append(m, ch, sl);
+      shell.appendChild(pane);
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = c.name;
+      b.setAttribute('aria-selected', i ? 'false' : 'true');
+      b.addEventListener('click', () => {
+        seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+        shell.querySelectorAll('.ec-pane').forEach((p, j) => p.classList.toggle('is-on', j === i));
+        sub.textContent = c.sub;
+      });
+      seg.appendChild(b);
+    });
+    sub.textContent = CH[0].sub;
+    // Report the panel height to the framing page
+    if (window.parent !== window && 'ResizeObserver' in window) {
+      const wrap = document.querySelector('.wrap');
+      const send = () => window.parent.postMessage({ type: 'ioa-embed-height', height: wrap.offsetHeight }, '*');
+      new ResizeObserver(send).observe(wrap);
+    }
+    return;
+  }
+  const btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+  if (btn) btn.click();
+  const start = document.querySelector('#tab-' + tab + ' [data-act="start"]');
+  if (start) setTimeout(() => start.click(), 300);
+  // Tell the framing page how tall the content is, so it can size the frame without a scrollbar
+  if (window.parent !== window && 'ResizeObserver' in window) {
+    const send = () => window.parent.postMessage({ type: 'ioa-embed-height', height: document.querySelector('.wrap').offsetHeight }, '*');
+    new ResizeObserver(send).observe(document.querySelector('.wrap'));
+  }
+})();
 </script>
 <script>
 /* Hero background — adapted from Radiant Shaders “Bioluminescence” (https://radiant-shaders.com, MIT),
