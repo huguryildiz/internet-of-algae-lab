@@ -335,6 +335,8 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
 .embed body { background: var(--bg); }
 .embed .hero, .embed .tabs, .embed .module-title, .embed .module-sub, .embed .theory-box, .embed .charts-grid { display: none; }
 .embed .wrap { padding: 20px var(--gutter) 20px; }
+/* The framing page sizes the frame to the reported height, so the embed never scrolls itself */
+.embed, .embed body { overflow: hidden; }
 /* The particle caption points to curves below, which the embed hides */
 .embed canvas.scope + .scope-caption { display: none; }
 /* Compact embed (?embed=compact): channel switch, three key numbers, one chart and the distance slider */
