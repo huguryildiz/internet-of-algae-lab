@@ -14,7 +14,8 @@ that make different physical assumptions.
 **Canonical parameters.** Table 1, Fig. 2 and Eqs. (1)–(2) are evaluated from their closed forms.
 Diffusion coefficients follow Stokes–Einstein from DMS (62 Da, `D_max = 1e-9 m²/s`). The paper does
 not say how intermediate species masses are distributed, so they are spaced linearly; this is the
-only unreported convention. Because Stokes–Einstein gives `D_min = 6.72e-10 m²/s` where the paper
+only unreported convention in the deterministic results (Table 1, Fig. 2, Eqs. 1–2). The Fig. 3
+assumptions are covered below. Because Stokes–Einstein gives `D_min = 6.72e-10 m²/s` where the paper
 rounds to 6.7, the bps column differs from Table 1 by −2.3 % to +0.4 %.
 
 **Fig. 3.** The paper names no detector. Its MTDM curves were identified by digitizing the figure as

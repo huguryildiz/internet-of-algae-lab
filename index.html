@@ -257,6 +257,7 @@ button:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 
 }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 0.75rem; color: var(--text-dim); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend span[hidden] { display: none; }
 .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 
 /* ── Tables ── */
@@ -434,7 +435,8 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
           <div class="panel"><h3 class="panel__title">Attenuation vs distance</h3><div class="chart-box" id="qs-chart-att"></div>
             <div class="legend"><span><i style="background:var(--color-x)"></i>channel-only \(A_C(d)\)</span><span><i style="background:var(--color-y)"></i>end-to-end \(A_v(d)\)</span></div></div>
           <div class="panel"><h3 class="panel__title">Delay vs distance <span class="subnote">50% rise</span></h3><div class="chart-box" id="qs-chart-del"></div>
-            <div class="legend"><span><i style="background:var(--color-x)"></i>channel \(\tau_C(d)\)</span><span><i style="background:var(--color-y)"></i>end-to-end \(\tau_v(d)\)</span><span><i style="background:var(--color-h)"></i>peak-time \(\tau_C^{\mathrm{peak}}(d)\)</span></div></div>
+            <div class="legend"><span><i style="background:var(--color-x)"></i>channel \(\tau_C(d)\)</span><span><i style="background:var(--color-y)"></i>end-to-end \(\tau_v(d)\)</span><span id="qs-pk-legend"><i style="background:var(--color-h)"></i>peak-time \(\tau_C^{\mathrm{peak}}(d)\)</span></div>
+            <p class="scope-caption" id="qs-pk-note" hidden>No \(\tau_C^{\mathrm{peak}}\) curve: the logistic source keeps \(C_{\mathrm{rx}}\) rising toward a plateau, so it has no maximum inside the 130&nbsp;h window.</p></div>
           <div class="panel"><h3 class="panel__title">Bit error rate vs distance <span class="badge-ext">extension</span></h3><div class="chart-box" id="qs-chart-ber"></div>
             <div class="legend"><span><i style="background:var(--color-marker)"></i>BER, OOK + Gaussian noise</span></div></div>
         </div>
@@ -453,9 +455,10 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
     <details class="theory-box">
       <summary>Model equations (paper §V)</summary>
       <div class="eq">\[ h_{\mathrm{ch}}(t;d)=\frac{M_0}{\sqrt{4\pi D t}}\,\exp\!\Bigl(-\frac{(d-vt)^{2}}{4Dt}\Bigr)\,e^{-\lambda t} \qquad \frac{dR_b}{dt}=k_{\mathrm{on}}\,C(d,t)\,\bigl(R_T-R_b\bigr)-k_{\mathrm{off}}\,R_b \]</div>
-      <p>An impulse of \(M_0\) molecules released at the surface propagates by wind advection (speed \(v\)) plus diffusion in\n      air, decaying at rate \(\lambda\). Receptor binding at the receiver adds its own latency: the end-to-end peak arrives
+      <p>An impulse of \(M_0\) molecules released at the surface propagates by wind advection (speed \(v\)) plus diffusion in
+      air, decaying at rate \(\lambda\). Receptor binding at the receiver adds its own latency: the end-to-end peak arrives
       later than the airborne concentration peak. Parameters follow Table&nbsp;II of the paper. Because the paper does not
-      report (M_0) in concentration units, the figure-calibrated reference concentration is documented under
+      report \(M_0\) in concentration units, the figure-calibrated reference concentration is documented under
       <i>About &amp; Citation</i>.</p>
     </details>
 
@@ -559,7 +562,8 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
     <details class="theory-box">
       <summary>Model equations (paper §VI)</summary>
       <div class="eq">\[ \tau_m\frac{\partial V}{\partial t}=\lambda^{2}\frac{\partial^{2}V}{\partial x^{2}}-V \qquad V(0,t)=A_0\exp\!\Bigl(-\frac{(t-t_0)^{2}}{2\sigma^{2}}\Bigr) \qquad P_o=\frac{1}{1+e^{-(V-V_{1/2})/k}} \]</div>
-      <p>The reduced cable equation with space constant \(\lambda\) and membrane time constant \(\tau_m\); a Gaussian voltage pulse is\n      injected at \(x = 0\) and a sealed end is imposed at the branch tip. The receiver converts the arriving voltage into
+      <p>The reduced cable equation with space constant \(\lambda\) and membrane time constant \(\tau_m\); a Gaussian voltage pulse is
+      injected at \(x = 0\) and a sealed end is imposed at the branch tip. The receiver converts the arriving voltage into
       a gate open probability. Parameters follow Table&nbsp;III of the paper. Solved here live by finite differences.
       The transmitter selector switches between Eq.&nbsp;(40)'s Gaussian pulse — the approximation the paper adopts for
       its own numerics — and the explicit ion-channel encoding of Eqs.&nbsp;(28)–(29),
@@ -582,20 +586,20 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
             <input type="range" id="el-vh" min="0.1" max="0.3" step="0.02" value="0.2"></label>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">Gate slope \(k\)</span><span class="ctl-slider__val" id="el-k-val"></span></span>
             <input type="range" id="el-k" min="0.03" max="0.08" step="0.01" value="0.05"></label>
-          <div class="ctl-select"><span>Transmitter model</span>
+          <label class="ctl-select"><span>Transmitter model</span>
             <select id="el-tx">
               <option value="pulse" selected>Gaussian pulse — Eq. (40)</option>
               <option value="channels">Ion channels — Eqs. (28)–(29)</option>
-            </select></div>
+            </select></label>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">Gated conductance \(\Delta g\)</span><span class="ctl-slider__val" id="el-dg-val"></span></span>
             <input type="range" id="el-dg" min="5" max="100" step="5" value="30"></label>
-          <div class="ctl-select"><span>Daughter branches at junction \(M\)</span>
+          <label class="ctl-select"><span>Daughter branches at junction \(M\)</span>
             <select id="el-br">
               <option value="1" selected>1 — unbranched (paper)</option>
               <option value="2">2 — bifurcation</option>
               <option value="3">3</option>
               <option value="4">4</option>
-            </select></div>
+            </select></label>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">Junction position \(x_J\)</span><span class="ctl-slider__val" id="el-xj-val"></span></span>
             <input type="range" id="el-xj" min="0.05" max="0.8" step="0.05" value="0.3"></label>
           <p class="scope-caption">\(\Delta g\) acts only in the ion-channel mode, and \(x_J\) only when \(M>1\). The paper
@@ -658,7 +662,8 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
     <details class="theory-box">
       <summary>Model equations (paper §VII)</summary>
       <div class="eq">\[ A_{\mathrm{ch}}(d)=\frac{A_r}{4\pi d^{2}}\,e^{-(a+b)d} \qquad f(t)=\bigl(1-e^{-t/\tau_r}\bigr)e^{-t/\tau_d} \qquad \tau_{\mathrm{rec}}\frac{dS}{dt}=-S+S_0+S_{\max}\frac{R}{K_R+R} \]</div>
-      <p>The channel gain is closed-form: inverse-square spreading times exponential extinction (\(a\): absorption, \(b\):\n      scattering — Petzold water types). The emitted flash has rise/decay constants \(\tau_r\), \(\tau_d\); the photoreceptor
+      <p>The channel gain is closed-form: inverse-square spreading times exponential extinction (\(a\): absorption, \(b\):
+      scattering — Petzold water types). The emitted flash has rise/decay constants \(\tau_r\), \(\tau_d\); the photoreceptor
       integrates with a saturating Hill nonlinearity, which buffers tens of dB of channel loss down to a few percent
       of end-to-end loss. Table&nbsp;IV supplies the physical parameters. The emitted signal is the flash train of Eq.&nbsp;(42),
       \(I_{\mathrm{tx}}(t)=\sum_i A(\sigma_i) f(t-t_i)\), with amplitudes spanning Table&nbsp;IV's
@@ -671,13 +676,13 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
       <div>
         <div class="panel">
           <h3 class="panel__title">Parameters</h3>
-          <div class="ctl-select"><span>Water type (Petzold)</span>
+          <label class="ctl-select"><span>Water type (Petzold)</span>
             <select id="op-water">
               <option value="0.056">Pure sea water (c_ext = 0.056 m⁻¹)</option>
               <option value="0.150">Clear ocean (0.150 m⁻¹)</option>
               <option value="0.305" selected>Coastal ocean (0.305 m⁻¹)</option>
               <option value="2.170">Turbid harbor (2.170 m⁻¹)</option>
-            </select></div>
+            </select></label>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">Distance \(d\)</span><span class="ctl-slider__val" id="op-d-val"></span></span>
             <input type="range" id="op-d" min="0.1" max="5" step="0.1" value="2"></label>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">Flash rise \(\tau_r\)</span><span class="ctl-slider__val" id="op-tr-val"></span></span>
@@ -810,8 +815,9 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
           <h3 class="panel__title">Live link <span class="badge-ext">stochastic illustration</span></h3>
           <label class="ctl-slider"><span class="ctl-slider__row"><span class="ctl-slider__label">SNR \(\bar n_{\max}\)</span><span class="ctl-slider__val" id="mt-snr-val"></span></span>
             <input type="range" id="mt-snr" min="0" max="30" step="1" value="24"></label>
-          <p class="scope-caption">Drives only the animation's decisions: each sub-channel count is Poisson with mean
-          \(\bar n_{\max}\,s/(L-1)\), drawn for all \(N\) species every symbol.</p>
+          <p class="scope-caption">Drives only the animation's decisions, for all \(N\) species every symbol: level
+          \(\bar n_{\max}\,s/(L-1)\) plus Gaussian noise of variance \(\bar n_{\max}\) for MTDM (the Fig.&nbsp;3 model),
+          Poisson counts for MRSK-style keying.</p>
         </div>
       </div>
 
@@ -830,14 +836,18 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
           <canvas id="mt-canvas" class="scope" width="860" height="300"></canvas>
           <p class="scope-caption" id="mt-anim-cap">Each dot is a VOC molecule taking a random walk with its own Stokes–Einstein
           \(D_i\) at true scale, so the heavy species visibly lags. Each lane is a 1-D projection toward the receiver: the
-          first-arrival time then has exactly the time dependence of Eq.&nbsp;(1), and its histogram (right) peaks at
-          \(t_{i,\mathrm{peak}}=(r-a)^2/6D_i\). The absorbed fraction \(a/r\) of the 3-D sphere is not drawn. Dashed
+          first-arrival time then has exactly the time dependence of Eq.&nbsp;(1), whose density peaks at
+          \(t_{i,\mathrm{peak}}=(r-a)^2/6D_i\); the histogram (right) is one symbol's noisy, binned sample of it. The absorbed fraction \(a/r\) of the 3-D sphere is not drawn. Dashed
           lines are the sampling instants: each species' own peak for MTDM, the reference (heaviest) species' peak for
-          MRSK-style ratio keying. Decisions come from the Poisson counts set by the SNR control, not from the dots; the
+          MRSK-style ratio keying. Decisions do not come from the dots: each symbol draws a received value for all
+          \(N\) species with the same noise model as the plotted BER curves (Gaussian, variance \(\bar n_{\max}\), for
+          MTDM as in Fig.&nbsp;3; Poisson counts for the page's MRSK-style reconstruction). MTDM decisions use exact
+          midpoint thresholds, whereas the plotted MTDM curve is the nearest-neighbour approximation; the two agree at
+          high SNR but the exact error rate is higher at low SNR (about 0.43 vs 0.33 for \(L=4\) at 0&nbsp;dB). The
           counters are a stochastic illustration, not a validation of the Fig.&nbsp;3 curves.</p>
           <div class="readouts">
-            <div class="readout readout--live"><div class="readout__label">Symbols sent</div><div class="readout__value" id="mt-a-sym">0</div></div>
-            <div class="readout readout--live"><div class="readout__label">Bits sent</div><div class="readout__value" id="mt-a-bits">0</div></div>
+            <div class="readout readout--live"><div class="readout__label">Symbols decoded</div><div class="readout__value" id="mt-a-sym">0</div></div>
+            <div class="readout readout--live"><div class="readout__label">Bits decoded</div><div class="readout__value" id="mt-a-bits">0</div></div>
             <div class="readout readout--live"><div class="readout__label">Bit errors</div><div class="readout__value" id="mt-a-err">0</div></div>
             <div class="readout readout--warn"><div class="readout__label">Running BER</div><div class="readout__value" id="mt-a-ber">–</div></div>
             <div class="readout"><div class="readout__label">Ratio at \(t_s\), lightest / ref (equal \(D\): 1)</div><div class="readout__value" id="mt-a-bias">–</div></div>
@@ -922,7 +932,8 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
       parameters. <b>What is added for teaching:</b> (1)&nbsp;the particle
       animations are
       stochastic visualizations of the same transport physics — individual molecules and photons are drawn so the
-      channel becomes visible, and the counters count those simulated particles; (2)&nbsp;the bit-error-rate-vs-distance
+      channel becomes visible, and the counters count those simulated particles (the MTDM tab's decision
+      counters are the exception: they tally independently drawn symbol decisions, not the dots); (2)&nbsp;the bit-error-rate-vs-distance
       panels of the four channel tabs assume on–off keying with additive Gaussian receiver noise, \(\mathrm{BER}=Q\!\left(A/2\sigma\right)\). The paper deliberately leaves noise
       modeling, SNR and capacity analysis as open problems (§X); the BER layer here is a standard textbook assumption,
       clearly separated so students can tell model from extension.
@@ -1151,7 +1162,7 @@ tabBtns.forEach(btn => btn.addEventListener('click', () => {
 }));
 function refitScopes() {
   if (typeof anims === 'undefined') return;
-  Object.values(anims).forEach(a => { if (a.fit()) a.reset(); });
+  Object.values(anims).forEach(a => { if (a.fit()) { if (a.keepOnRefit) a.redraw(); else a.reset(); } });
 }
 let refitTimer;
 window.addEventListener('resize', () => { clearTimeout(refitTimer); refitTimer = setTimeout(refitScopes, 150); });
@@ -1209,7 +1220,9 @@ function computeQS(p) {
     dArr.push(d);
     Ac.push(peak[i] / peak[0]);
     tC.push(tau[i] / 3600);
-    tCpk.push(peakT[i] / 3600);
+    // The logistic source drives C toward a plateau, so the running maximum can sit on the last
+    // time step. That is the observation window, not arg max_t C_rx: report it as "no peak" (NaN).
+    tCpk.push(peakT[i] >= T - 2 * dt ? NaN : peakT[i] / 3600);
     // end-to-end: v(t) from C(t) at this x — use snapshots
     let vpk = 0, vTX = 0, vrise = NaN;
     for (let k = 0; k < snapshots.length; k++) {
@@ -1234,7 +1247,7 @@ function computeQS(p) {
     Av.push(vTX > 0 ? vpk / vTX : NaN);
     tV.push(vpk > 0 ? vrise : NaN);
   }
-  return { dArr, Ac, tC, tCpk, Av, tV };
+  return { dArr, Ac, tC, tCpk, Av, tV, windowH: T / 3600 };
 }
 
 /* ════════════════════════════ VOC physics (paper §V, Table II) ════════════════════════════ */
@@ -1316,7 +1329,12 @@ function computeVOCSpecies(p) {
       * Math.exp(-((p.d - p.v * t) ** 2) / (4 * D * t)) * Math.exp(-lam * t);
     const aq = p.v * p.v + 4 * D * lam;
     const tpk = (-D + Math.sqrt(D * D + aq * p.d * p.d)) / aq;
-    const hpk = h(tpk);
+    // Reference peak at the fixed distance dRef = 0.5 m, as in computeVOC. Scaling by the peak at the
+    // receiver itself would cancel the channel attenuation and let occupancy grow with distance.
+    const dRef = 0.5;
+    const tRef = (-D + Math.sqrt(D * D + aq * dRef * dRef)) / aq;
+    const hRef = 1 / Math.sqrt(4 * Math.PI * D * tRef)
+      * Math.exp(-((dRef - p.v * tRef) ** 2) / (4 * D * tRef)) * Math.exp(-lam * tRef);
     // Eq. (19) with the same pulse-adapted, positivity-preserving solve as the scalar link.
     const width = Math.sqrt(2 * D * tpk) / p.v;
     const start = Math.max(1e-10, tpk - 10 * width), end = tpk + 12 * width;
@@ -1324,7 +1342,7 @@ function computeVOCSpecies(p) {
     let Rb = 0, occ = 0, occT = 0;
     for (let j = 0; j < steps; j++) {
       const t = start + (j + 0.5) * dtI;
-      const C = emission * h(t) / (hpk > 0 ? hpk : 1) * 5e-8;   // same reference scale as computeVOC
+      const C = emission * h(t) / hRef * 5e-8;               // same reference scale as computeVOC
       const bind = kon * C, rate = bind + koff;
       const eq = rate > 0 ? bind * RT / rate : 0;
       Rb = eq + (Rb - eq) * Math.exp(-rate * dtI);
@@ -1698,15 +1716,21 @@ function renderQS() {
   drawChart($('qs-chart-del'), { series: [
       { x: dArr, y: tC, colorVar: '--color-x', label: 'τ_C' },
       { x: dArr, y: tV, colorVar: '--color-y', label: 'τ_v' },
-      { x: dArr, y: tCpk, colorVar: '--color-h', label: 'τ_C^peak' }],
+      // drawn only where C_rx has a true maximum inside the observation window
+      ...(tCpk.some(Number.isFinite) ? [{ x: dArr, y: tCpk, colorVar: '--color-h', label: 'τ_C^peak' }] : [])],
     xlab: 'distance d (mm)', ylab: 'delay (h)', marker: p.d, tipfmt: v => trimNum(v) + ' h' });
   drawChart($('qs-chart-ber'), { series: [{ x: dArr, y: ber, colorVar: '--color-marker', label: 'BER' }],
     xlab: 'distance d (mm)', ylab: 'BER', ylog: true, yfloor: 1e-10, ymax: 0.5, marker: p.d, tipfmt: fmtBER });
   $('qs-ac').textContent = trimNum(interp(dArr, Ac, p.d));
   const tcv = interp(dArr, tC, p.d);
   $('qs-tc').textContent = isFinite(tcv) ? tcv.toFixed(1) + ' h' : '–';
+  // Swap the peak-time legend entry for an explanation when no finite peak exists.
+  const hasPk = tCpk.some(Number.isFinite);
+  $('qs-pk-legend').hidden = !hasPk;
+  $('qs-pk-note').hidden = hasPk;
   const tcp = interp(dArr, tCpk, p.d);
-  $('qs-tcp').textContent = isFinite(tcp) ? tcp.toFixed(1) + ' h' : '–';
+  // No finite peak: C_rx is still rising toward its plateau when the window ends.
+  $('qs-tcp').textContent = isFinite(tcp) ? tcp.toFixed(1) + ' h' : '> ' + cacheQS.windowH.toFixed(0) + ' h';
   $('qs-ber').textContent = fmtBER(interp(dArr, ber, p.d));
 }
 function renderVOC() {
@@ -1939,12 +1963,13 @@ wire('voc-sn', v => v.toFixed(2), v => state.voc.sigmaN = v, renderVOCSpecies);
 wire('voc-n', v => v + ' species', v => state.voc.N = v, renderVOCSpecies);
 wire('voc-gm', v => v.toFixed(3), v => state.voc.gamma = v, renderVOCSpecies);
 wire('voc-sg', v => v.toFixed(2), v => state.voc.sg = v, renderVOC);
-wire('mt-n', v => v + ' species', v => state.mt.N = v, renderMTDM);
-wire('mt-k', v => v.toFixed(0), v => state.mt.kappa = v, renderMTDM);
-wire('mt-r', v => v + ' µm', v => state.mt.rUm = v, renderMTDM);
-wire('mt-mw', v => v + ' Da', v => state.mt.MwMax = v, renderMTDM);
-$('mt-l').addEventListener('change', e => { state.mt.L = parseInt(e.target.value, 10); renderMTDM(); });
-wire('mt-snr', v => v.toFixed(0) + ' dB', v => state.mtLive.snrDb = v, () => {});
+const renderMTDMAll = () => { renderMTDM(); mtLiveRefresh(); };
+wire('mt-n', v => v + ' species', v => state.mt.N = v, renderMTDMAll);
+wire('mt-k', v => v.toFixed(0), v => state.mt.kappa = v, renderMTDMAll);
+wire('mt-r', v => v + ' µm', v => state.mt.rUm = v, renderMTDMAll);
+wire('mt-mw', v => v + ' Da', v => state.mt.MwMax = v, renderMTDMAll);
+$('mt-l').addEventListener('change', e => { state.mt.L = parseInt(e.target.value, 10); renderMTDMAll(); });
+wire('mt-snr', v => v.toFixed(0) + ' dB', v => state.mtLive.snrDb = v, mtLiveRefresh);
 wire('el-d', v => (v * 100).toFixed(0) + ' cm', v => state.el.d = v, renderEL);
 wire('el-lam', v => v.toFixed(2) + ' (norm.)', v => state.el.lam = v, renderEL);
 wire('el-tm', v => (v * 1000).toFixed(0) + ' ms', v => state.el.tm = v, renderEL);
@@ -1984,7 +2009,14 @@ function makeAnim(canvasId, hooks) {
   };
   a.start = () => { if (!a.data) { a.data = hooks.init(a); } if (!a.running) { a.running = true; loop(); } };
   a.pause = () => { a.running = false; if (a.raf) cancelAnimationFrame(a.raf); };
-  a.reset = () => { a.pause(); a.t = 0; a.data = hooks.init(a); hooks.draw(a); };
+  // Live readouts (clock, counters) go back to their page-load text on every reset.
+  const initText = (hooks.readouts || []).map(id => [id, $(id).textContent]);
+  a.reset = () => {
+    a.pause(); a.t = 0; a.data = hooks.init(a);
+    initText.forEach(([id, txt]) => { $(id).textContent = txt; });
+    hooks.draw(a);
+  };
+  a.redraw = () => hooks.draw(a);
   function loop() {
     if (!a.running) return;
     hooks.step(a); hooks.draw(a);
@@ -2042,6 +2074,7 @@ function drawCell(ctx, x, y, r, color, phase, tail, k) {
 
 /* ── QS animation: random-walk molecules, TX colony → RX cell ── */
 const qsAnim = makeAnim('qs-canvas', {
+  readouts: ['qs-clock', 'qs-emit', 'qs-arr', 'qs-speed'],
   init(a) {
     a.t = 0;
     return { parts: [], emitted: 0, arrived: 0, near: 0, phase: 0 };
@@ -2119,6 +2152,7 @@ const qsAnim = makeAnim('qs-canvas', {
 
 /* ── VOC animation: wind-advected plume over water ── */
 const vocAnim = makeAnim('voc-canvas', {
+  readouts: ['voc-clock', 'voc-emit', 'voc-arr', 'voc-occ'],
   init(a) { a.t = 0; return { parts: [], emitted: 0, arrived: 0, Rb: 0 }; },
   step(a) {
     const d = a.data, W = a.cv.width, H = a.cv.height, k = a.k;
@@ -2201,6 +2235,7 @@ const vocAnim = makeAnim('voc-canvas', {
 
 /* ── Electrical animation: live cable FD + RX trace ── */
 const elAnim = makeAnim('el-canvas', {
+  readouts: ['el-clock', 'el-vrx', 'el-po'],
   init(a) {
     a.t = 0;
     const nx = 160;
@@ -2212,12 +2247,20 @@ const elAnim = makeAnim('el-canvas', {
     let dtN = 0.3 * p.tm * dx * dx / lam2;
     const frameDt = 0.004; // 4 ms of sim time per frame
     const sub = Math.max(1, Math.ceil(frameDt / dtN)); dtN = frameDt / sub;
+    // Same transmitter and junction as computeElec: Eq. (40) pulse or Eqs. (28)–(29) ion channels,
+    // and M equal daughter branches at x_J (M = 1: unbranched).
+    const fstim = t => Math.exp(-((t - 0.05) ** 2) / (2 * 0.01 * 0.01));
+    const g0 = 0.05, gLeak = 1, Edep = 1, Cm = p.tm;
+    const jIdx = p.branches > 1 ? Math.max(1, Math.min(d.nx - 1, Math.round(p.xJunction / dx))) : -1;
     for (let s = 0; s < sub; s++) {
       const t = a.t + s * dtN;
       const Vn = new Float64Array(d.nx + 1);
-      Vn[0] = Math.exp(-((t - 0.05) ** 2) / (2 * 0.01 * 0.01));
+      Vn[0] = p.txMode === 'channels'
+        ? d.V[0] + dtN / Cm * (-((g0 + p.dg * fstim(t)) * (d.V[0] - Edep) + gLeak * d.V[0]))
+        : fstim(t);
       for (let i = 1; i < d.nx; i++) Vn[i] = d.V[i] + dtN / p.tm * (lam2 * (d.V[i + 1] - 2 * d.V[i] + d.V[i - 1]) / (dx * dx) - d.V[i]);
       Vn[d.nx] = Vn[d.nx - 1];
+      if (jIdx > 0) Vn[jIdx] = (Vn[jIdx - 1] + p.branches * Vn[jIdx + 1]) / (1 + p.branches);
       d.V.set(Vn);
     }
     a.t += frameDt;
@@ -2244,7 +2287,15 @@ const elAnim = makeAnim('el-canvas', {
       ctx.fillRect(x, cy - ch / 2, (x1 - x0) / d.nx + 1, ch);
     }
     ctx.strokeStyle = C.border; ctx.lineWidth = k; ctx.strokeRect(x0, cy - ch / 2, x1 - x0, ch);
-    ctx.font = (11 * k) + 'px IBM Plex Mono, monospace'; ctx.fillStyle = C.text;
+    ctx.font = (11 * k) + 'px IBM Plex Mono, monospace';
+    if (p.branches > 1) {                                   // junction with M daughter branches
+      const xj = x0 + p.xJunction * (x1 - x0);
+      ctx.strokeStyle = C.faint; ctx.setLineDash([3 * k, 3 * k]);
+      ctx.beginPath(); ctx.moveTo(xj, cy - ch / 2); ctx.lineTo(xj, cy + ch / 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.faint; ctx.textAlign = 'center';
+      ctx.fillText('M = ' + p.branches, xj, cy + ch / 2 + 14 * k); ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = C.text;
     ctx.fillText('TX pulse', x0 - 10, cy - 24 * k);
     const rxX = x0 + p.d * (x1 - x0);
     ctx.strokeStyle = C.marker; ctx.beginPath(); ctx.moveTo(rxX, cy - ch / 2 - 8 * k); ctx.lineTo(rxX, cy + ch / 2 + 8 * k); ctx.stroke();
@@ -2288,6 +2339,7 @@ const elAnim = makeAnim('el-canvas', {
 
 /* ── Optical animation: photon rays + eyespot ── */
 const opAnim = makeAnim('op-canvas', {
+  readouts: ['op-clock', 'op-emit', 'op-arr', 'op-s'],
   init(a) { a.t = 0; return { photons: [], emitted: 0, arrived: 0, S: 0, flashPhase: 0 }; },
   step(a) {
     const d = a.data, W = a.cv.width, H = a.cv.height;
@@ -2295,9 +2347,15 @@ const opAnim = makeAnim('op-canvas', {
     const x0 = 90, x1 = W - 70, pxPerM = (x1 - x0) / 5;
     const rxX = x0 + p.d * pxPerM, rxY = H / 2;
     const dtMs = 4; a.t += dtMs / 1000;
-    // flash waveform f(t) with period 0.5 s
-    const tf = a.t % 0.5;
-    const f = (1 - Math.exp(-tf / p.taur)) * Math.exp(-tf / 0.08);
+    // Eq. (42) flash train with the selected N(σ) and spacing, as in computeOpt; it repeats
+    // after the last flash has decayed (five τ_d = 0.4 s of quiet).
+    const period = 0.15 + (p.nFlash - 1) * p.flashGap + 0.4;
+    const tf = a.t % period;
+    let f = 0;
+    for (let i = 0; i < p.nFlash; i++) {
+      const u = tf - (0.15 + i * p.flashGap), amp = p.nFlash > 1 ? 1 + 0.1 * i / (p.nFlash - 1) : 1;
+      if (u > 0) f += amp * (1 - Math.exp(-u / p.taur)) * Math.exp(-u / 0.08);
+    }
     const nEmit = Math.round(f * 22);
     for (let i = 0; i < nEmit; i++) {
       const ang = (Math.random() - 0.5) * Math.PI * 1.7;
@@ -2377,9 +2435,10 @@ const opAnim = makeAnim('op-canvas', {
 /* ── MTDM animation: N species released at once, one absorbing receptor each (NANOCOM '26 Fig. 1) ──
    Dots random-walk at true scale with each species' own Stokes–Einstein D_i along a 1-D lane toward the
    receiver, so their first-arrival time has the t^(-3/2) exp(-(r-a)^2/4Dt) form of Eq. (1) and peaks at
-   t_peak = (r-a)^2/6D_i. Decisions do not come from the dots: every symbol draws Poisson counts for all N
-   species from the SNR control, and the fixed decoders mirror computeMTDMBER (nearest level for MTDM;
-   reference-ratio levels sampled at the heaviest species' peak for MRSK-style keying). */
+   t_peak = (r-a)^2/6D_i. Decisions do not come from the dots: every symbol draws a received value for all
+   N species from the SNR control, using the same noise model as the plotted curve — Gaussian with constant
+   variance n̄_max for MTDM (Fig. 3, mtdmPaperBER), Poisson counts with the reference-ratio decoder of
+   computeMTDMBER for MRSK-style keying. */
 const MT_VIS_TOP = 220;   // dots released per lane at the top level
 const MT_BINS = 24;       // arrival-histogram bins over the slow-motion window [0, 3 t_peak,heavy]
 const MT_SLOW_FRAMES = 420, MT_FAST_FRAMES = 80;
@@ -2397,12 +2456,16 @@ function mtLiveSetup() {
   return { key: mtLiveKey(), sp, tPk, tH, Ts: p.kappa * tH, bias, rows, L: p.L, N, x };
 }
 function mtGauss() { return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); }
+// Exact Poisson at every mean: Knuth's product method on chunks of at most 30, summed (a sum of independent
+// Poisson variables is Poisson). O(λ) work, once per species per symbol.
 function mtPoisson(lam) {
-  if (lam <= 0) return 0;
-  if (lam > 40) return Math.max(0, Math.round(lam + Math.sqrt(lam) * mtGauss()));   // ample for an illustration
-  const lim = Math.exp(-lam);
-  let k = 0, prod = Math.random();
-  while (prod > lim) { k++; prod *= Math.random(); }
+  let k = 0;
+  while (lam > 0) {
+    const c = Math.min(lam, 30), lim = Math.exp(-c);
+    let prod = Math.random();
+    while (prod > lim) { k++; prod *= Math.random(); }
+    lam -= c;
+  }
   return k;
 }
 function mtBitErrs(u, v) { let z = (u ^ (u >> 1)) ^ (v ^ (v >> 1)), c = 0; while (z) { c += z & 1; z >>= 1; } return c; }
@@ -2422,9 +2485,12 @@ function mtNewSymbol(d) {
       m[j] = lv;
     }
   } else {
+    // The Fig. 3 MTDM noise model (mtdmPaperBER): level s/(L−1)·n̄_max plus Gaussian noise of constant
+    // variance n̄_max, midpoint thresholds. A Poisson count here would beat the published curve ~5× at 24 dB.
+    const sd = Math.sqrt(nbar);
     for (let j = 0; j < N; j++) {
-      const nj = mtPoisson(nbar * s[j] / (L - 1));
-      m[j] = Math.max(0, Math.min(L - 1, Math.round(nj * (L - 1) / nbar)));
+      const y = nbar * s[j] / (L - 1) + sd * mtGauss();
+      m[j] = Math.max(0, Math.min(L - 1, Math.round(y * (L - 1) / nbar)));
     }
   }
   d.symId++;
@@ -2436,8 +2502,15 @@ function mtNewSymbol(d) {
   d.parts = d.parts.filter(q => q.sym >= d.symId - 1);
   S.rows.forEach((j, li) => {
     const n = Math.round(MT_VIS_TOP * s[j] / (L - 1));
-    for (let q = 0; q < n; q++) d.parts.push({ lane: li, u: 0, v: Math.random() * 2 - 1, sym: d.symId });
+    for (let q = 0; q < n; q++) d.parts.push({ lane: li, u: 0, v: (Math.random() * 2 - 1) * 0.25, sym: d.symId });
   });
+}
+// A control changed: restart the tally for the new configuration right away, running or paused.
+function mtLiveRefresh() {
+  if (!mtAnim.data || mtAnim.data.S.key === mtLiveKey()) return;
+  const was = mtAnim.running;
+  mtAnim.reset();
+  if (was) mtAnim.start();
 }
 function mtLiveReadouts(d) {
   const st = d.stats;
@@ -2456,9 +2529,14 @@ function mtLayout(a, S) {
   const rx = Math.min(ry * 0.4, 64 * k), cx = traceX - 14 * k - rx;
   const lanes = S.rows.map((_, li) => {
     const y0 = top + li * laneH, band = laneH - txtH, yc = y0 + txtH + band / 2;
-    const e = (yc - cy) / ry, xAbs = cx - rx * Math.sqrt(Math.max(0, 1 - e * e));   // sphere surface at this lane
-    return { y0, yc, half: band * 0.34, trH: tall ? band * 0.72 : Math.min(38, laneH - 12), xAbs };
+    const e = (yc - cy) / ry;
+    return { y0, yc, half: band * 0.34, trH: tall ? band * 0.72 : Math.min(38, laneH - 12), e };
   });
+  // Every species sees the same distance r, so the receptors share one x, inside the sphere where the
+  // outermost lane meets its surface (as in the paper's Fig. 1).
+  const eMax = Math.max(...lanes.map(l => Math.abs(l.e)));
+  const xRec = cx - rx * Math.sqrt(Math.max(0, 1 - eMax * eMax)) + 4 * k;
+  lanes.forEach(l => { l.xAbs = xRec; });
   const x0 = xa + 0.3 * (Math.min(...lanes.map(l => l.xAbs)) - xa);               // release point, free space behind it
   return { W, H, k, tall, top, bot, trW, traceX, xa, cx, cy, rx, ry, x0, lanes };
 }
@@ -2477,14 +2555,20 @@ const mtAnim = makeAnim('mt-canvas', {
     let d = a.data;
     if (d.S.key !== mtLiveKey()) { a.data = d = this.init(a); }   // controls moved: restart the tally
     const S = d.S, cur = d.cur, slowEnd = 3 * S.tH;
-    const dt = d.tSym < slowEnd ? slowEnd / MT_SLOW_FRAMES : Math.max(slowEnd / MT_SLOW_FRAMES, (S.Ts - slowEnd) / MT_FAST_FRAMES);
+    const inSlow = d.tSym < slowEnd * (1 - 1e-9);
+    let dt = inSlow ? slowEnd / MT_SLOW_FRAMES : Math.max(slowEnd / MT_SLOW_FRAMES, (S.Ts - slowEnd) / MT_FAST_FRAMES);
+    dt = Math.min(dt, (inSlow ? slowEnd : S.Ts) - d.tSym);   // land exactly on both boundaries
     d.tSym += dt; a.t += dt; d.frame++;
     const binW = slowEnd / MT_BINS;
     for (let i = d.parts.length - 1; i >= 0; i--) {
       const q = d.parts[i], D = S.sp[S.rows[q.lane]].D;
-      q.u += Math.sqrt(2 * D * dt) / S.x * mtGauss();       // exact free-diffusion increment, in units of r − a
+      const sig = Math.sqrt(2 * D * dt) / S.x, u0 = q.u;
+      q.u += sig * mtGauss();                               // exact free-diffusion increment, in units of r − a
       q.v += 0.09 * mtGauss();
       if (q.v > 1) q.v = 2 - q.v; else if (q.v < -1) q.v = -2 - q.v;
+      // Brownian-bridge correction: a path that ends short of the receptor may still have touched it
+      // within the step, with probability exp(−2(1−u0)(1−u)/σ²). Without it arrivals run ~5–10 % low.
+      if (q.u < 1 && Math.random() < Math.exp(-2 * (1 - u0) * (1 - q.u) / (sig * sig))) q.u = 1;
       if (q.u >= 1) {                                       // absorbed by the receptor
         if (q.sym === cur.id) {
           const b = Math.floor(d.tSym / binW);
@@ -2492,7 +2576,7 @@ const mtAnim = makeAnim('mt-canvas', {
         }
         d.flash[q.lane] = d.frame;
         d.parts.splice(i, 1);
-      } else if (q.u < -0.45) d.parts.splice(i, 1);
+      }   // dots that wander off-canvas keep walking (undrawn): removing them would add a second, killing boundary
     }
     S.rows.forEach((j, li) => {
       if (!cur.sampled[li] && d.tSym >= (cur.mrsk ? S.tH : S.tPk[j])) cur.sampled[li] = true;
@@ -2505,7 +2589,7 @@ const mtAnim = makeAnim('mt-canvas', {
       d.stats.syms++; d.stats.bits += carriers * Math.log2(S.L); d.stats.errs += e;
       mtLiveReadouts(d);
     }
-    if (d.tSym >= S.Ts) mtNewSymbol(d);
+    if (d.tSym >= S.Ts * (1 - 1e-9)) mtNewSymbol(d);
     $('mt-clock').textContent = (d.tSym * 1e3).toFixed(1) + ' ms · #' + d.cur.id + (d.tSym > slowEnd ? ' ⏩' : '');
   },
   draw(a) {
@@ -2639,10 +2723,12 @@ const mtAnim = makeAnim('mt-canvas', {
     ctx.fillStyle = C.text; ctx.fillRect(bx0 + barW * slowEnd / S.Ts - k / 2, yb - 3 * k, k, 9 * k);
     ctx.textAlign = 'left'; ctx.fillStyle = C.faint;
     const fmtMs = v => (v * 1e3).toFixed(v >= 0.1 ? 0 : 1) + ' ms';
-    ctx.fillText(`symbol period T_s = ${fmtMs(S.Ts)} (κ = ${state.mt.kappa})` + (d.tSym > slowEnd ? '  ⏩ ISI guard' : ''), bx0, G.H - 4 * k);
+    ctx.fillText(G.tall ? `T_s = ${fmtMs(S.Ts)}` + (d.tSym > slowEnd ? ' ⏩' : '')
+      : `symbol period T_s = ${fmtMs(S.Ts)} (κ = ${state.mt.kappa})` + (d.tSym > slowEnd ? '  ⏩ ISI guard' : ''), bx0, G.H - 4 * k);
   },
 });
 
+mtAnim.keepOnRefit = true;   // a layout change must not wipe the decision tally
 const anims = { qs: qsAnim, voc: vocAnim, elec: elAnim, opt: opAnim, mtdm: mtAnim };
 refitScopes();
 document.querySelectorAll('[data-anim]').forEach(btn => {

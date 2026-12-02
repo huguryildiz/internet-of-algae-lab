@@ -130,6 +130,14 @@ for (const [label, result, rise, peak] of [
   ['electrical', ...(() => { const r = context.computeElec({ lam: 0.12, tm: 0.05, vh: 0.2, k: 0.05 }); return [r, r.tV, r.tVpk]; })()],
 ]) {
   assert.equal(peak.length, result.dArr.length, `${label}: peak-time array must span the distance axis`);
+  // QS: the logistic source drives C_rx toward a plateau, so a maximum on the window edge is
+  // reported as NaN (no peak inside the window), never as the window length itself.
+  if (label === 'QS') {
+    // At the defaults C_rx rises monotonically to its plateau, so no distance has a peak.
+    assert.ok(peak.every(v => Number.isNaN(v)),
+      'QS tau^peak must not report the observation-window edge as a peak time');
+    continue;
+  }
   for (let i = 0; i < peak.length; i++) {
     assert.ok(Number.isFinite(peak[i]), `${label} tau^peak must be finite at d=${result.dArr[i]}`);
     assert.ok(peak[i] >= rise[i] - 1e-9,
@@ -334,6 +342,15 @@ for (const params of sweepCases(
       close(r.peakOccupancy, bestValue, 1e-12, 'peak occupancy must match the dominant species');
       assert.equal(r.detected, bestValue >= base.gamma ? 1 : 0, 'Eq. (21) must threshold the dominant VOC');
     }
+  }
+  // The channel attenuates: moving the receiver away must not raise any species' occupancy.
+  let prevOcc = null;
+  for (const d of [0.5, 1, 2, 5, 10]) {
+    const r = context.computeVOCSpecies({ ...base, d, N: 6, sigmaS: 1, sigmaL: 0.3, sigmaN: 0.2 });
+    const occ = r.species.map(sp => sp.occupancy);
+    if (prevOcc) occ.forEach((o, i) => assert.ok(o <= prevOcc[i] + 1e-12,
+      `species ${i} occupancy must not grow with distance (d=${d})`));
+    prevOcc = occ;
   }
   // Raising every stimulus can only raise emission, hence occupancy.
   const low = context.computeVOCSpecies({ ...base, N: 6, sigmaS: 0.2, sigmaL: 0.2, sigmaN: 0.2 });

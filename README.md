@@ -139,8 +139,9 @@ non-tabulated values are summarized below.
 Numerical discretization controls are optional script-level arguments and do not alter the visible
 canonical defaults. Their convergence is checked separately by `tests/numerical-convergence.mjs`.
 
-The ledger covers the journal paper only. The MTDM section has no entries in it; its one
-unreported convention (linear spacing of intermediate species masses) is stated on the page and above.
+The ledger covers the journal paper only. The MTDM section has no entries in it. Its deterministic
+results rest on one unreported convention (linear spacing of intermediate species masses); the Fig. 3
+detector and noise assumptions are listed in the MTDM bullet above.
 
 ## Running
 
