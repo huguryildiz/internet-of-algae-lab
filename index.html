@@ -475,6 +475,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
             <div class="readout"><div class="readout__label">Channel delay \(\tau_C(d)\)</div><div class="readout__value" id="qs-tc">–</div></div>
             <div class="readout"><div class="readout__label">Peak-time \(\tau_C^{\mathrm{peak}}(d)\)</div><div class="readout__value" id="qs-tcp">–</div></div>
             <div class="readout readout--warn"><div class="readout__label">BER @ d (ext.)</div><div class="readout__value" id="qs-ber">–</div></div>
+            <div class="readout"><div class="readout__label">RX response \(A_v(d)\)</div><div class="readout__value" id="qs-av">–</div></div>
           </div>
         </div>
 
@@ -1294,7 +1295,7 @@ function computeQS(p) {
     Av.push(vTX > 0 ? vpk / vTX : NaN);
     tV.push(vpk > 0 ? vrise : NaN);
   }
-  return { dArr, Ac, tC, tCpk, Av, tV, windowH: T / 3600 };
+  return { dArr, Ac, tC, tCpk, Av, tV, windowH: T / 3600, tRec, snapshots, dxMm: dx * 1000 };
 }
 
 /* ════════════════════════════ VOC physics (paper §V, Table II) ════════════════════════════ */
@@ -1779,6 +1780,8 @@ function renderQS() {
   // No finite peak: C_rx is still rising toward its plateau when the window ends.
   $('qs-tcp').textContent = isFinite(tcp) ? tcp.toFixed(1) + ' h' : '> ' + cacheQS.windowH.toFixed(0) + ' h';
   $('qs-ber').textContent = fmtBER(interp(dArr, ber, p.d));
+  const avv = interp(dArr, Av, p.d);
+  $('qs-av').textContent = isFinite(avv) ? trimNum(avv) : '–';
 }
 function renderVOC() {
   const p = state.voc;
@@ -2123,12 +2126,27 @@ function drawCell(ctx, x, y, r, color, phase, tail, k) {
   ctx.restore();
 }
 
+/* RX swim speed from the model: C(d, t) read from the cached solve, then the
+   Michaelis–Menten response above threshold on top of the 15 µm/s basal speed. */
+function qsSpeedAt(p, tH) {
+  const r = cacheQS;
+  if (!r || !r.snapshots) return 15;
+  const ts = tH * 3600, tR = r.tRec, S = r.snapshots;
+  let k = tR.findIndex(t => t >= ts);
+  if (k < 0) k = tR.length - 1;
+  const f = k > 0 ? Math.min(1, (ts - tR[k - 1]) / (tR[k] - tR[k - 1])) : 1;
+  const x = p.d / r.dxMm, i = Math.floor(x), g = x - i;
+  const at = s => s[i] + g * ((s[i + 1] ?? s[i]) - s[i]);    // linear in distance
+  const c = k > 0 ? at(S[k - 1]) + f * (at(S[k]) - at(S[k - 1])) : at(S[k]); // and in time
+  return c >= p.Cth ? 15 + 40 * (c - p.Cth) / (p.Km + c) : 15;
+}
+
 /* ── QS animation: random-walk molecules, TX colony → RX cell ── */
 const qsAnim = makeAnim('qs-canvas', {
   readouts: ['qs-clock', 'qs-emit', 'qs-arr', 'qs-speed'],
   init(a) {
     a.t = 0;
-    return { parts: [], emitted: 0, arrived: 0, near: 0, phase: 0 };
+    return { parts: [], emitted: 0, arrived: 0, phase: 0 };
   },
   step(a) {
     const d = a.data, W = a.cv.width, H = a.cv.height;
@@ -2150,21 +2168,21 @@ const qsAnim = makeAnim('qs-canvas', {
     const sigmaPx = Math.sqrt(2 * p.D * dtH * 3600) * 1000 * pxPerMM; // m → mm → px
     const stepA = sigmaPx * Math.sqrt(3);  // uniform[-a,a] has RMS a/√3
     const pDie = dtH / p.tauLoss;          // exponential degradation, exact rate
-    d.near = 0;
     for (let i = d.parts.length - 1; i >= 0; i--) {
       const q = d.parts[i];
       q.x += (Math.random() - 0.5) * 2 * stepA;
       q.y += (Math.random() - 0.5) * 2 * stepA;
       q.age += dtH;
       const dx = q.x - rxX, dy = q.y - rxY, rr = Math.hypot(dx, dy);
-      if (rr < 26) d.near++;
       if (rr < 13) { d.arrived++; d.parts.splice(i, 1); continue; }
-      if (Math.random() < pDie || q.x < 20 || q.x > W - 15 || q.y < 8 || q.y > H - 8) d.parts.splice(i, 1);
+      // walls reflect, so molecules leave the scope only through degradation
+      if (q.x < 20) q.x = 40 - q.x; else if (q.x > W - 15) q.x = 2 * (W - 15) - q.x;
+      if (q.y < 8) q.y = 16 - q.y; else if (q.y > H - 8) q.y = 2 * (H - 8) - q.y;
+      if (Math.random() < pDie) d.parts.splice(i, 1);
     }
     if (d.parts.length > 2600) d.parts.splice(0, d.parts.length - 2600);
     // decode: swimming speed from local count via MM
-    const cLocal = d.near / 3;
-    const v = cLocal >= p.Cth ? 15 + 40 * (cLocal - p.Cth) / (p.Km + cLocal) : 15;
+    const v = qsSpeedAt(p, a.t);
     d.phase += 0.05 + (v - 15) / 40 * 0.55;
     $('qs-emit').textContent = d.emitted;
     $('qs-arr').textContent = d.arrived;
