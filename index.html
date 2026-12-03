@@ -1991,7 +1991,11 @@ let deb = {};
 function wire(id, fmt, apply, render) {
   const inp = $(id), out = $(id + '-val');
   const upd = () => { const v = parseFloat(inp.value); out.textContent = fmt(v); apply(v); };
-  inp.addEventListener('input', () => { upd(); clearTimeout(deb[id]); deb[id] = setTimeout(render, 160); });
+  inp.addEventListener('input', () => {
+    upd(); clearTimeout(deb[id]); deb[id] = setTimeout(render, 160);
+    // A paused or idle scope only draws on Start, so repaint it to show the new geometry now
+    Object.values(anims).forEach(a => { if (!a.running) a.redraw(); });
+  });
   upd();
 }
 wire('qs-d', v => v.toFixed(2) + ' mm', v => state.qs.d = v, renderQS);
