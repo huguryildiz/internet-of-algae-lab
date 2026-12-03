@@ -333,7 +333,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border
 
 /* Embed mode: one tab's parameters and live channel, for framing inside another page */
 .embed body { background: var(--bg); }
-.embed .hero, .embed .tabs, .embed .module-title, .embed .module-sub, .embed .theory-box, .embed .charts-grid { display: none; }
+.embed .hero, .embed .tabs, .embed .module-title, .embed .module-sub, .embed .theory-box { display: none; }
 .embed .wrap { padding: 20px var(--gutter) 20px; }
 /* The framing page sizes the frame to the reported height, so the embed never scrolls itself */
 .embed, .embed body { overflow: hidden; }
@@ -1754,7 +1754,9 @@ function interp(xs, ys, x) {
 
 function renderQS() {
   const p = state.qs;
-  cacheQS = computeQS(p);
+  // Distance and noise only read the solved curves, so the PDE is re-solved only when a model input changes
+  const key = [p.D, p.tauLoss, p.Cth, p.Km].join();
+  if (!cacheQS || cacheQS.key !== key) { cacheQS = computeQS(p); cacheQS.key = key; }
   const { dArr, Ac, tC, tCpk, Av, tV } = cacheQS;
   const ber = berFromAmp(Ac, p.sg);
   drawChart($('qs-chart-att'), { series: [
@@ -1990,12 +1992,24 @@ function renderCMP() {
 }
 
 /* ════════════════════════════ slider wiring ════════════════════════════ */
-let deb = {};
+let pend = {}, lastRun = {}, cost = {};
+// Re-render while a slider moves, at most every 120 ms (or twice a slow render's time, so the
+// page stays responsive); the trailing run always sees the latest value
+function schedule(id, render) {
+  if (pend[id]) return;
+  const gap = Math.max(120, 2 * (cost[id] || 0));
+  const wait = Math.max(0, gap - (performance.now() - (lastRun[id] || 0)));
+  pend[id] = setTimeout(() => {
+    pend[id] = null;
+    const t0 = performance.now(); render();
+    lastRun[id] = performance.now(); cost[id] = lastRun[id] - t0;
+  }, wait);
+}
 function wire(id, fmt, apply, render) {
   const inp = $(id), out = $(id + '-val');
   const upd = () => { const v = parseFloat(inp.value); out.textContent = fmt(v); apply(v); };
   inp.addEventListener('input', () => {
-    upd(); clearTimeout(deb[id]); deb[id] = setTimeout(render, 160);
+    upd(); schedule(id, render);
     // A paused or idle scope only draws on Start, so repaint it to show the new geometry now
     Object.values(anims).forEach(a => { if (!a.running) a.redraw(); });
   });
@@ -2822,7 +2836,7 @@ state.el.txMode = $('el-tx').value;
 state.el.branches = parseInt($('el-br').value, 10);
 state.mt.L = parseInt($('mt-l').value, 10);
 renderQS(); renderVOC(); renderMTDM(); renderEL(); renderOP(); renderCMP();
-// Embed mode: switch to the requested tab and start its animation
+// Embed mode: switch to the requested tab; the animation waits for Start
 (function () {
   const tab = document.documentElement.dataset.embed;
   if (!tab) return;
@@ -2871,8 +2885,6 @@ renderQS(); renderVOC(); renderMTDM(); renderEL(); renderOP(); renderCMP();
   }
   const btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
   if (btn) btn.click();
-  const start = document.querySelector('#tab-' + tab + ' [data-act="start"]');
-  if (start) setTimeout(() => start.click(), 300);
   // Tell the framing page how tall the content is, so it can size the frame without a scrollbar
   if (window.parent !== window && 'ResizeObserver' in window) {
     const send = () => window.parent.postMessage({ type: 'ioa-embed-height', height: document.querySelector('.wrap').offsetHeight }, '*');
