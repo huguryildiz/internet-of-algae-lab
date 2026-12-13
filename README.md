@@ -166,6 +166,12 @@ Opening `index.html` directly from the filesystem also works.
 The reference papers (`docs/*.pdf`) are **not** checked in — they are listed in `.gitignore` and
 kept only as local comparison copies for numerical verification; access the papers via the DOIs above.
 
+## Citation
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25146650.svg)](https://doi.org/10.5281/zenodo.25146650)
+
+Cite the [13 December 2026 snapshot](https://doi.org/10.5281/zenodo.25146651) to identify this exact archive. The [project DOI](https://doi.org/10.5281/zenodo.25146650) covers all versions.
+
 ## License
 
 Code is released under the [MIT License](LICENSE). Neither reference paper is covered by this
