@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the software and the release or commit you used. Cite the original papers listed in the README separately for the underlying models."
 type: software
 title: "Internet of Algae Lab: Interactive Channel Simulations for Photosynthetic Molecular Networks"
+doi: "10.5281/zenodo.25146650"
 authors:
   - family-names: "Yıldız"
     given-names: "Hüseyin Uğur"
